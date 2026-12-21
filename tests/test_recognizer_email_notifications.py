@@ -3,23 +3,21 @@ import sys
 import types
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 
 def import_recognizer():
     sys.modules.pop('argus.services.recognizer', None)
 
     openvino = types.ModuleType('openvino')
-    runtime = types.ModuleType('openvino.runtime')
-    runtime.Core = object
-    runtime.AsyncInferQueue = object
+    openvino.Core = object
+    openvino.AsyncInferQueue = object
 
     cv2 = types.ModuleType('cv2')
     numpy = types.ModuleType('numpy')
 
     modules = {
         'openvino': openvino,
-        'openvino.runtime': runtime,
         'cv2': cv2,
         'numpy': numpy,
     }
@@ -90,7 +88,7 @@ class RecognizerEmailNotificationsTest(unittest.TestCase):
         run_async.assert_any_call(
             recognizer.email_service.send_frame,
             frame,
-            'Object detected.',
+            'Objects detected',
         )
 
     def test_unconfirmed_detection_does_not_send_email(self):
@@ -109,6 +107,66 @@ class RecognizerEmailNotificationsTest(unittest.TestCase):
 
         throttler.is_allowed.assert_not_called()
         run_async.assert_not_called()
+
+
+class RecognizerTemperatureTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.recognizer_module = import_recognizer()
+
+    def make_recognizer(self, devices):
+        recognizer = self.recognizer_module.OpenVinoRecognizer.__new__(
+            self.recognizer_module.OpenVinoRecognizer
+        )
+        recognizer.compiled_model = Mock()
+        recognizer.compiled_model.get_property.return_value = devices
+        recognizer.core = Mock()
+        return recognizer
+
+    def test_skips_devices_without_temperature_property(self):
+        recognizer = self.make_recognizer(['CPU'])
+        recognizer.core.get_property.return_value = {'FULL_DEVICE_NAME': 'RO'}
+
+        with patch.object(self.recognizer_module.logger, 'info') as log_info:
+            recognizer.log_temperature()
+
+        recognizer.compiled_model.get_property.assert_called_once_with('EXECUTION_DEVICES')
+        recognizer.core.get_property.assert_called_once_with('CPU', 'SUPPORTED_PROPERTIES')
+        log_info.assert_not_called()
+
+    def test_logs_temperature_of_supported_execution_devices(self):
+        recognizer = self.make_recognizer(['(CPU)', 'GPU.0'])
+        recognizer.core.get_property.side_effect = [
+            {'FULL_DEVICE_NAME': 'RO'},
+            {'DEVICE_THERMAL': 'RO'},
+            54.5,
+        ]
+
+        with patch.object(self.recognizer_module.logger, 'info') as log_info:
+            recognizer.log_temperature()
+
+        self.assertEqual(
+            recognizer.core.get_property.call_args_list,
+            [
+                call('CPU', 'SUPPORTED_PROPERTIES'),
+                call('GPU.0', 'SUPPORTED_PROPERTIES'),
+                call('GPU.0', 'DEVICE_THERMAL'),
+            ],
+        )
+        log_info.assert_called_once_with(
+            'Device GPU.0 themperature: 54.5',
+            extra={'device': 'GPU.0', 'themperature': 54.5},
+        )
+
+    def test_propagates_temperature_read_failure(self):
+        recognizer = self.make_recognizer(['GPU'])
+        recognizer.core.get_property.side_effect = [
+            {'DEVICE_THERMAL': 'RO'},
+            RuntimeError('Device unavailable'),
+        ]
+
+        with self.assertRaisesRegex(RuntimeError, 'Device unavailable'):
+            recognizer.log_temperature()
 
 
 if __name__ == '__main__':

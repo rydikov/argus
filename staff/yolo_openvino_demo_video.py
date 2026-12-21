@@ -1,12 +1,20 @@
+import argparse
+from pathlib import Path
+
 import numpy as np
 import cv2, time
 
-from openvino.runtime import Core
+from openvino import Core
 
 
-MODEL_NAME = "yolov8n"
+MODEL_NAME = "yolo11n"
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 
-with open('../models/coco.names', 'r') as f:
+parser = argparse.ArgumentParser()
+parser.add_argument('--headless', action='store_true', help='Run without a display')
+args = parser.parse_args()
+
+with open(PROJECT_DIR / 'models/coco.names', 'r') as f:
     CLASSES = [x.strip() for x in f]
 
 colors = np.random.uniform(0, 255, size=(len(CLASSES), 3))
@@ -21,11 +29,13 @@ def draw_bounding_box(img, class_id, confidence, x, y, x_plus_w, y_plus_h):
 # 实例化Core对象
 core = Core() 
 # 载入并编译模型
-net = core.compile_model(f'../models/{MODEL_NAME}.xml', device_name="AUTO")
+net = core.compile_model(str(PROJECT_DIR / f'models/{MODEL_NAME}.xml'), device_name="AUTO")
 # 获得模型输出节点
-output_node = net.outputs[0]  # yolov8n只有一个输出节点
+output_node = net.outputs[0]
 ir = net.create_infer_request()
-cap = cv2.VideoCapture("../res/demo.mov")
+cap = cv2.VideoCapture(str(PROJECT_DIR / 'res/demo.mov'))
+if not cap.isOpened():
+    raise RuntimeError('Unable to open demo video')
 
 while True:
     start = time.time()
@@ -81,10 +91,16 @@ while True:
     fps_label = "Throughput: %.2f FPS" % fps
     cv2.putText(frame, fps_label, (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
     
-    cv2.imshow('YOLOv8 OpenVINO Infer Demo on AIxBoard', frame)
+    if args.headless:
+        print(f'{fps_label}, detections: {len(detections)}')
+        continue
+
+    cv2.imshow('YOLO11n OpenVINO Infer Demo', frame)
     # wait key for ending
     if cv2.waitKey(1) > -1:
         print("finished by user")
-        cap.release()
-        cv2.destroyAllWindows()
         break
+
+cap.release()
+if not args.headless:
+    cv2.destroyAllWindows()

@@ -1,7 +1,7 @@
 import numpy as np
 import cv2, time
 
-from openvino.runtime import Core
+from openvino import Core
 
 
 MODEL_NAME = "yolo11n"

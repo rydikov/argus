@@ -3,8 +3,8 @@
 | Details                 |               |
 |-------------------------|---------------|
 | Neural network:         |[![YOLOv11](https://img.shields.io/badge/yolo-11-blue)](https://github.com/ultralytics/ultralytics) |
-| CV Framework:           |[![OpenVINO 2026.2.1](https://img.shields.io/badge/openvino-2026.2-blue.svg)](https://www.intel.com/content/www/us/en/developer/tools/openvino-toolkit/download.html)|
-| Hardware:               | Минимум Intel CPU 6-го поколения, PC с Intel GPU. |
+| CV Framework:           |[![OpenVINO 2026.5.1](https://img.shields.io/badge/openvino-2026.5.1-blue.svg)](https://docs.openvino.ai/2026/get-started/install-openvino.html)|
+| Hardware:               | Intel CPU с AVX2, опционально совместимый Intel GPU. |
 
 
 ![Detected](https://github.com/rydikov/argus/raw/main/res/detected.jpg)
@@ -45,7 +45,14 @@ docker-compose build
 docker-compose up
 ```
 
-По умолчанию проект запускается на модели yolo9s, в качестве потока испльзуется демонстрационное видео в каталоге res.
+По умолчанию проект запускается на модели YOLO11n, в качестве потока используется демонстрационное видео в каталоге res.
+
+Проверить доступные устройства OpenVINO и запустить демонстрацию распознавания без графического интерфейса можно командами:
+
+```bash
+docker-compose run --rm app python staff/show_devices.py
+docker-compose run --rm app python staff/yolo_openvino_demo_video.py --headless
+```
 
 Для использования собственного файла конфигурации нужно создать файл c названием env и добавить в него переменную: CONFIG_PATH с полным путем к файлу.
 Файл лучше разместить в дирректории data, т.к. она монтируется при запуске.
@@ -117,15 +124,17 @@ sources:
 | Option                 | Required | Description                                                                               |
 |------------------------|----------|-------------------------------------------------------------------------------------------|
 | recognizer             | +        | Секция распознования                                                                      |
-|   model                |          | Модель (по умолчнанию yolov9s, более точные 9m и 9c можно сказать на вкладыке Releases)   |
-|   device_name          | +        | Устройсто распознования (CPU, GPU, MYRIAD)                                                |
-|   num_requests         | +        | Количество потоков распонования. Оптимально 4 для каждого MYRIAD. Подбирается эмпирически |
+|   model                |          | Модель (по умолчанию yolo11n, также доступна yolov9s)                                       |
+|   device_name          | +        | Устройство распознавания (CPU, GPU, AUTO)                                                 |
+|   num_requests         | +        | Количество асинхронных запросов инференса. Подбирается для конкретного устройства           |
+
+Поддержка ускорителей MYRIAD (Intel Movidius NCS2) завершена. Для современных устройств используйте CPU, GPU или AUTO.
 
 Example for recognizer secton with all options:
 ```yaml
 recognizer:
   model: yolo11n
-  device_name: MYRIAD
+  device_name: CPU
   num_requests: 4
 ```
 
@@ -189,5 +198,5 @@ email:
 
 ## Credit
 
-- [OpenVino](https://docs.openvinotoolkit.org/latest/index.html)
+- [OpenVINO](https://docs.openvino.ai/2026/)
 - [Ultralytics](https://github.com/ultralytics/ultralytics)

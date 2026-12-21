@@ -5,11 +5,7 @@ import numpy as np
 import os
 
 from datetime import datetime, timedelta
-try:
-    # 2026.2.1
-    from openvino import Core, AsyncInferQueue
-except ImportError:
-    from openvino.runtime import Core, AsyncInferQueue
+from openvino import Core, AsyncInferQueue
 
 from argus.settings import (
     save_throttlers, 
@@ -58,27 +54,24 @@ class OpenVinoRecognizer:
         self.input_layer_ir = model.input(0)
         self.n, self.c, self.h, self.w = self.input_layer_ir.shape
 
-        compiled_model = self.core.compile_model(model, self.net_config['device_name'])
-        self.ireqs = AsyncInferQueue(compiled_model, self.net_config['num_requests'])
+        self.compiled_model = self.core.compile_model(model, self.net_config['device_name'])
+        self.ireqs = AsyncInferQueue(self.compiled_model, self.net_config['num_requests'])
         self.ireqs.set_callback(self.process_frame)
 
         logger.info(
-            f'OPTIMAL_NUMBER_OF_INFER_REQUESTS: {compiled_model.get_property("OPTIMAL_NUMBER_OF_INFER_REQUESTS")}'
+            f'OPTIMAL_NUMBER_OF_INFER_REQUESTS: {self.compiled_model.get_property("OPTIMAL_NUMBER_OF_INFER_REQUESTS")}'
         )
 
         with open(os.path.join(models_path, 'coco.names'), 'r') as f:
             self.labels_map = [x.strip() for x in f]
 
     def log_temperature(self):
+        for execution_device in self.compiled_model.get_property('EXECUTION_DEVICES'):
+            # AUTO can mark its temporary CPU execution device as "(CPU)".
+            device = execution_device.strip('()')
+            if 'DEVICE_THERMAL' not in self.core.get_property(device, 'SUPPORTED_PROPERTIES'):
+                continue
 
-        devices = []
-        if 'MULTI' in self.net_config['device_name']:
-            _, devices = self.net_config['device_name'].split(':')
-            devices = devices.split(',')
-        elif 'MYRIAD' in self.net_config['device_name']:
-            devices = [self.net_config['device_name']]
-       
-        for device in devices:
             themperature = self.core.get_property(device, 'DEVICE_THERMAL')
             logger.info(
                 "Device {} themperature: {}".format(device, themperature), 

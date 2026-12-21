@@ -16,7 +16,7 @@
 """
 import sys
 
-from openvino.inference_engine import IECore
+from openvino import Core
 
 
 def param_to_string(metric):
@@ -32,25 +32,21 @@ def param_to_string(metric):
 
 
 def main():
-    ie = IECore()
+    core = Core()
     print("Available devices:")
-    for device in ie.available_devices:
+    for device in core.available_devices:
         print(f"\tDevice: {device}")
-        print("\tMetrics:")
-        for metric in ie.get_metric(device, "SUPPORTED_METRICS"):
+        print("\tProperties:")
+        for name in core.get_property(device, "SUPPORTED_PROPERTIES"):
+            if name == "SUPPORTED_PROPERTIES":
+                continue
             try:
-              metric_val = ie.get_metric(device, metric)
-              print(f"\t\t{metric}: {param_to_string(metric_val)}")
+                value = core.get_property(device, name)
+                print(f"\t\t{name}: {param_to_string(value)}")
             except TypeError:
-              print(f"\t\t{metric}: UNSUPPORTED TYPE")
-
-        print("\n\tDefault values for device configuration keys:")
-        for cfg in ie.get_metric(device, "SUPPORTED_CONFIG_KEYS"):
-            try:
-              cfg_val = ie.get_config(device, cfg)
-              print(f"\t\t{cfg}: {param_to_string(cfg_val)}")
-            except TypeError:
-              print(f"\t\t{cfg}: UNSUPPORTED TYPE")
+                print(f"\t\t{name}: UNSUPPORTED TYPE")
+            except RuntimeError as exc:
+                print(f"\t\t{name}: {exc}")
 
 if __name__ == '__main__':
     sys.exit(main() or 0)

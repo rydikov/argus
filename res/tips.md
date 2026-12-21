@@ -5,8 +5,8 @@
 sudo apt update && sudo apt upgrade -y
 sudo apt install build-essential
 ```
-2. Install OpenVINO
-https://docs.openvino.ai/2022.3/openvino_docs_install_guides_install_dev_tools.html
+2. Install Python 3.12 with virtual environment support, as used in the Docker image. OpenVINO 2026.5.1 requires Python 3.11 or newer and AVX2 on x86 CPUs.
+https://docs.openvino.ai/2026/get-started/install-openvino.html
 
 3. Clone project and save models from release to models folder
 ```bash
@@ -14,9 +14,12 @@ git clone git@github.com:rydikov/argus.git
 cd argus
 ```
 
-4. Install dependencies
+4. Create a virtual environment and install OpenVINO and the project dependencies
 ```bash
-pip3 install -r requirements.txt
+python3.12 -m venv .env
+.env/bin/python -m pip install --upgrade pip
+.env/bin/python -m pip install openvino==2026.5.1 -r requires.txt
+.env/bin/python -m pip install -e .
 ```
 
 5. Add symlinks to supervisor and nginx config. I, also, recommend creating a private repository for production configs.
@@ -31,7 +34,7 @@ My private repository contain files:
 Supervisor exapmle
 ```
 [program:argus]
-command=/bin/bash -c 'source /opt/intel/openvino_2022/setupvars.sh && sleep 5 && /home/xcy/argus/.env/bin/python /home/xcy/argus/argus/run.py'
+command=/bin/bash -c 'sleep 5 && /home/xcy/argus/.env/bin/python -m argus.run'
 stdout_logfile=/home/xcy/timelapse/argus.log
 stdout_logfile_maxbytes=1MB
 stdout_logfile_backups=10
