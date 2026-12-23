@@ -45,7 +45,7 @@ class OpenVinoRecognizer:
         self.email_service = email_service
 
         models_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..', 'models'))
-        model_name = self.net_config.get('model', 'yolo11n')
+        model_name = self.net_config.get('model', 'yolo26n')
 
         self.core = Core()
         model = self.core.read_model(os.path.join(models_path, f'{model_name}.xml'))

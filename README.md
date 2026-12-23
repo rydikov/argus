@@ -2,7 +2,7 @@
 
 | Details                 |               |
 |-------------------------|---------------|
-| Neural network:         |[![YOLOv11](https://img.shields.io/badge/yolo-11-blue)](https://github.com/ultralytics/ultralytics) |
+| Neural network:         |[![YOLOv26](https://img.shields.io/badge/yolo-26-blue)](https://github.com/ultralytics/ultralytics) |
 | CV Framework:           |[![OpenVINO 2026.5.1](https://img.shields.io/badge/openvino-2026.5.1-blue.svg)](https://docs.openvino.ai/2026/get-started/install-openvino.html)|
 | Hardware:               | Intel CPU с AVX2, опционально совместимый Intel GPU. |
 
@@ -124,16 +124,16 @@ sources:
 | Option                 | Required | Description                                                                               |
 |------------------------|----------|-------------------------------------------------------------------------------------------|
 | recognizer             | +        | Секция распознования                                                                      |
-|   model                |          | Модель (по умолчанию yolo11n, также доступна yolov9s)                                       |
+|   model                |          | Модель (по умолчанию yolo26n, также доступны yolov9 или yolo11 модели)                    |
 |   device_name          | +        | Устройство распознавания (CPU, GPU, AUTO)                                                 |
-|   num_requests         | +        | Количество асинхронных запросов инференса. Подбирается для конкретного устройства           |
+|   num_requests         | +        | Количество асинхронных запросов инференса. Подбирается для конкретного устройства         |
 
 Поддержка ускорителей MYRIAD (Intel Movidius NCS2) завершена. Для современных устройств используйте CPU, GPU или AUTO.
 
 Example for recognizer secton with all options:
 ```yaml
 recognizer:
-  model: yolo11n
+  model: yolo26n
   device_name: CPU
   num_requests: 4
 ```
